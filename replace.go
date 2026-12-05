@@ -25,42 +25,57 @@ func ReplaceRandReader(r io.Reader) (done func()) {
 
 // ReplaceStdout replaces the global variable [os.Stdout] and return reader.
 // Call done after tests finished to set the original Stdout back.
+// done closes the write side of the pipe so that reading r after done
+// reaches [io.EOF].
 // Do not run tests parallel until the done was called.
+// Written data is held in the pipe buffer until it is read from r.
+// Writes block when the buffer is full (typically 16-64KiB depending on the OS),
+// so read r concurrently when the output can be large.
 //
 // Example:
 //
 //	r, done := tester.ReplaceStdout()
-//	defer done()
 //	// Your test codes here.
+//	done()
+//	out, _ := io.ReadAll(r)
 func ReplaceStdout() (r *os.File, done func()) {
 	tmp := os.Stdout
 	r, w, _ := os.Pipe()
 	os.Stdout = w
 	return r, func() {
 		os.Stdout = tmp
+		_ = w.Close()
 	}
 }
 
 // ReplaceStderr replaces the global variable [os.Stderr] and return reader.
 // Call done after tests finished to set the original Stderr back.
+// done closes the write side of the pipe so that reading r after done
+// reaches [io.EOF].
 // Do not run tests parallel until the done was called.
+// Written data is held in the pipe buffer until it is read from r.
+// Writes block when the buffer is full (typically 16-64KiB depending on the OS),
+// so read r concurrently when the output can be large.
 //
 // Example:
 //
 //	r, done := tester.ReplaceStderr()
-//	defer done()
 //	// Your test codes here.
+//	done()
+//	out, _ := io.ReadAll(r)
 func ReplaceStderr() (r *os.File, done func()) {
 	tmp := os.Stderr
 	r, w, _ := os.Pipe()
 	os.Stderr = w
 	return r, func() {
 		os.Stderr = tmp
+		_ = w.Close()
 	}
 }
 
 // ReplaceStdin replaces the global variable [os.Stdin] and return writer.
 // Call done after tests finished to set the original Stdin back.
+// done closes the read side of the pipe.
 // Do not run tests parallel until the done was called.
 //
 // Example:
@@ -74,5 +89,6 @@ func ReplaceStdin() (w *os.File, done func()) {
 	os.Stdin = r
 	return w, func() {
 		os.Stdin = tmp
+		_ = r.Close()
 	}
 }
