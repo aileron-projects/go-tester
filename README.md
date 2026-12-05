@@ -36,25 +36,25 @@ All assertion functions report failures with `t.Error` (the test continues)
 and return `true` when the assertion succeeded.
 Values are printed with [go-spew](https://github.com/davecgh/go-spew) on failure.
 
-| Function          | Comparison                       |
-| ----------------- | -------------------------------- |
-| `AssertEqual`     | `==` operator                    |
-| `AssertDeepEqual` | `reflect.DeepEqual`              |
-| `AssertEqualErr`  | `errors.Is(got, want)`           |
-| `AssertPanic`     | Checks that the function panics  |
+| Function          | Comparison                      |
+| ----------------- | ------------------------------- |
+| `AssertEqual`     | `==` operator                   |
+| `AssertDeepEqual` | `reflect.DeepEqual`             |
+| `AssertEqualErr`  | `errors.Is(got, want)`          |
+| `AssertPanic`     | Checks that the function panics |
 
 ```go
 func TestSomething(t *testing.T) {
-	tester.AssertEqual(t, 3, 1+2)
-	tester.AssertDeepEqual(t, []string{"a", "b"}, strings.Split("a,b", ","))
+    tester.AssertEqual(t, 3, 1+2)
+    tester.AssertDeepEqual(t, []string{"a", "b"}, strings.Split("a,b", ","))
 
-	_, err := os.Open("not-exist")
-	tester.AssertEqualErr(t, fs.ErrNotExist, err)
+    _, err := os.Open("not-exist")
+    tester.AssertEqualErr(t, fs.ErrNotExist, err)
 
-	r, panicked := tester.AssertPanic(t, func() { panic("oops") })
-	if panicked {
-		tester.AssertEqual(t, "oops", r.(string))
-	}
+    r, panicked := tester.AssertPanic(t, func() { panic("oops") })
+    if panicked {
+        tester.AssertEqual(t, "oops", r.(string))
+    }
 }
 ```
 
@@ -66,30 +66,30 @@ They modify global state, so do not run such tests in parallel.
 
 ```go
 func TestStdout(t *testing.T) {
-	r, done := tester.ReplaceStdout()
-	fmt.Print("hello")
-	done() // Restores os.Stdout and closes the write side of the pipe.
+    r, done := tester.ReplaceStdout()
+    fmt.Print("hello")
+    done() // Restores os.Stdout and closes the write side of the pipe.
 
-	out, _ := io.ReadAll(r)
-	tester.AssertEqual(t, "hello", string(out))
+    out, _ := io.ReadAll(r)
+    tester.AssertEqual(t, "hello", string(out))
 }
 
 func TestStdin(t *testing.T) {
-	w, done := tester.ReplaceStdin()
-	defer done()
-	w.Write([]byte("hello\n"))
+    w, done := tester.ReplaceStdin()
+    defer done()
+    w.Write([]byte("hello\n"))
 
-	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-	tester.AssertEqual(t, "hello\n", line)
+    line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+    tester.AssertEqual(t, "hello\n", line)
 }
 
 func TestRand(t *testing.T) {
-	done := tester.ReplaceRandReader(strings.NewReader("12345"))
-	defer done()
+    done := tester.ReplaceRandReader(strings.NewReader("12345"))
+    defer done()
 
-	b := make([]byte, 5)
-	rand.Read(b) // crypto/rand
-	tester.AssertEqual(t, "12345", string(b))
+    b := make([]byte, 5)
+    rand.Read(b) // crypto/rand
+    tester.AssertEqual(t, "12345", string(b))
 }
 ```
 
@@ -106,34 +106,34 @@ func TestRand(t *testing.T) {
 `MaxReader` and `MaxWriter` stop reading/writing after n bytes.
 They are useful for testing error handling and partial reads/writes.
 
-| Constructor                         | Behavior after n bytes         |
-| ----------------------------------- | ------------------------------ |
-| `MaxErrorReader(r, n)`              | Returns `ErrMaxRead`           |
-| `MaxSilentReader(r, n)`             | Returns `0, nil`               |
-| `NewMaxReader(r, n, err)`           | Returns the given `err`        |
-| `MaxErrorWriter(n)`                 | Returns `ErrMaxWritten`        |
-| `MaxSilentWriter(n)`                | Returns `0, nil`               |
-| `NewMaxWriter(n, err)`              | Returns the given `err`        |
+| Constructor               | Behavior after n bytes  |
+| ------------------------- | ----------------------- |
+| `MaxErrorReader(r, n)`    | Returns `ErrMaxRead`    |
+| `MaxSilentReader(r, n)`   | Returns `0, nil`        |
+| `NewMaxReader(r, n, err)` | Returns the given `err` |
+| `MaxErrorWriter(n)`       | Returns `ErrMaxWritten` |
+| `MaxSilentWriter(n)`      | Returns `0, nil`        |
+| `NewMaxWriter(n, err)`    | Returns the given `err` |
 
 Bytes read or written so far can be obtained with `Bytes()` or `String()`.
 
 ```go
 func TestCopyError(t *testing.T) {
-	src := strings.NewReader("1234567890")
-	dst := tester.MaxErrorWriter(5)
+    src := strings.NewReader("1234567890")
+    dst := tester.MaxErrorWriter(5)
 
-	n, err := io.Copy(dst, src)
-	tester.AssertEqual(t, 5, n)
-	tester.AssertEqualErr(t, tester.ErrMaxWritten, err)
-	tester.AssertEqual(t, "12345", dst.String())
+    n, err := io.Copy(dst, src)
+    tester.AssertEqual(t, 5, n)
+    tester.AssertEqualErr(t, tester.ErrMaxWritten, err)
+    tester.AssertEqual(t, "12345", dst.String())
 }
 
 func TestReadError(t *testing.T) {
-	r := tester.NewMaxReader(strings.NewReader("1234567890"), 3, io.ErrUnexpectedEOF)
+    r := tester.NewMaxReader(strings.NewReader("1234567890"), 3, io.ErrUnexpectedEOF)
 
-	_, err := io.ReadAll(r)
-	tester.AssertEqualErr(t, io.ErrUnexpectedEOF, err)
-	tester.AssertEqual(t, "123", r.String())
+    _, err := io.ReadAll(r)
+    tester.AssertEqualErr(t, io.ErrUnexpectedEOF, err)
+    tester.AssertEqual(t, "123", r.String())
 }
 ```
 
