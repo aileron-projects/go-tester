@@ -2,6 +2,7 @@ package tester_test
 
 import (
 	"crypto/rand"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -49,5 +50,23 @@ func TestReplaceStdin(t *testing.T) {
 	n, err := os.Stdin.Read(b)
 	tester.AssertEqual(t, "12345", string(b))
 	tester.AssertEqual(t, 5, n)
+	tester.AssertEqual(t, nil, err)
+}
+
+func TestReplaceStdoutReadAll(t *testing.T) {
+	r, done := tester.ReplaceStdout()
+	os.Stdout.Write([]byte("12345"))
+	done()
+	b, err := io.ReadAll(r)
+	tester.AssertEqual(t, "12345", string(b))
+	tester.AssertEqual(t, nil, err)
+}
+
+func TestReplaceStderrReadAll(t *testing.T) {
+	r, done := tester.ReplaceStderr()
+	os.Stderr.Write([]byte("12345"))
+	done()
+	b, err := io.ReadAll(r)
+	tester.AssertEqual(t, "12345", string(b))
 	tester.AssertEqual(t, nil, err)
 }
